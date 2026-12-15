@@ -18,7 +18,7 @@ include(GNUInstallDirs)
 add_library(nn vec.c cosine.c)
 add_library(nn::nn ALIAS nn)
 target_include_directories(nn PUBLIC
-  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}>"
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
   "$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>")
 target_compile_features(nn PUBLIC c_std_11)
 set_target_properties(nn PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
@@ -69,7 +69,7 @@ if(NN_MLX)
   list(APPEND nn_numerical_sources ${nn_mlx_sources})
   # nn_mlx.h exposes MLX-C types, so consumers also need its headers and library.
   target_link_libraries(nn PUBLIC "${NN_MLXC_TARGET}")
-  install(FILES nn_mlx.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+  install(FILES include/nn_mlx.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
 endif()
 
 separate_arguments(nn_arch_options NATIVE_COMMAND "${NN_ARCH_FLAGS}")
@@ -86,4 +86,4 @@ endif()
 
 install(TARGETS nn ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}" RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}")
-install(FILES nn.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")
+install(FILES include/nn.h DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}")

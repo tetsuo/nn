@@ -27,7 +27,7 @@ For an MLX-only build, add `-DNN_CPU=OFF` to the configure command.
 
 ## Using the CPU API
 
-With `NN_CPU=ON`, link `nn::nn` and include [`nn.h`](nn.h). This program prints `32`:
+With `NN_CPU=ON`, link `nn::nn` and include [`nn.h`](include/nn.h). This program prints `32`:
 
 ```c
 #include <stdio.h>

@@ -6,9 +6,6 @@
  * For example, an RMSNorm or attention row has no call overhead, and the
  * compiler can keep the row in registers across reduction and write-back.
  *
- * Generic scalar versions stay out of line in generic.c. They are the reference
- * for kernel tests and the fallback when no SIMD path is available.
- *
  * bf16_matvec_fused is a large full matrix-vector product, called once per
  * output tile rather than inside a tight loop, so it stays out of line.
  */
@@ -18,8 +15,7 @@
 
 #include <stdint.h>
 
-/* Scalar references (generic.c): the kernel tests compare the SIMD results
- * against these, and the no-SIMD build dispatches to them directly. */
+/* Scalar fallbacks (generic.c). */
 void nn_bf16_matvec_fused_generic(
     float *y, const float *x, const uint16_t *W_bf16, const float *bias, int in_dim, int out_dim);
 float nn_dot_f32_generic(const float *a, const float *b, int n);
