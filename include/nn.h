@@ -190,12 +190,14 @@ NN_API void nn_causal_gqa_attention_packed_with_scratch(float *out,
 /* Position embeddings */
 
 /*
- * NeoX-style RoPE: compute cos/sin for positions.
- * cos_out, sin_out: [seq, head_dim]
- * cos[d] and cos[half+d] are the same (duplicated for full head_dim).
+ * NeoX-style RoPE tables: cos_out and sin_out are [seq, head_dim].
+ * head_dim must be positive and even, rotary_dim even in [0, head_dim], theta > 0.
+ * For d < rotary_dim/2, pair (d, d + head_dim/2) rotates by
+ * positions[s] / theta^(2*d/rotary_dim). All other pairs use (cos, sin) = (1, 0).
  */
 NN_API void nn_compute_rope_neox(
-    float *cos_out, float *sin_out, const int *positions, int seq, int head_dim, float theta);
+    float *cos_out, float *sin_out, const int *positions,
+    int seq, int head_dim, int rotary_dim, float theta);
 
 /*
  * Apply NeoX-style RoPE to Q or K.

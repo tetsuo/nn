@@ -32,21 +32,23 @@
 /* Position embeddings */
 
 void nn_compute_rope_neox(
-    float *cos_out, float *sin_out, const int *positions, int seq, int head_dim, float theta) {
+    float *cos_out, float *sin_out, const int *positions,
+    int seq, int head_dim, int rotary_dim, float theta) {
     int half = head_dim / 2;
 
     for (int s = 0; s < seq; s++) {
         float pos = (float)positions[s];
         for (int d = 0; d < half; d++) {
-            float freq = 1.0f / powf(theta, (float)(2 * d) / (float)head_dim);
-            float angle = pos * freq;
-            float c = cosf(angle);
-            float sn = sinf(angle);
-            /* Duplicate for full head_dim */
-            cos_out[s * head_dim + d] = c;
-            cos_out[s * head_dim + half + d] = c;
-            sin_out[s * head_dim + d] = sn;
-            sin_out[s * head_dim + half + d] = sn;
+            float c = 1.0f, sn = 0.0f;
+            if (d < rotary_dim / 2) {
+                float freq = 1.0f / powf(theta, (float)(2 * d) / (float)rotary_dim);
+                float angle = pos * freq;
+                c = cosf(angle);
+                sn = sinf(angle);
+            }
+            size_t i = (size_t)s * head_dim + d;
+            cos_out[i] = cos_out[i + half] = c;
+            sin_out[i] = sin_out[i + half] = sn;
         }
     }
 }
