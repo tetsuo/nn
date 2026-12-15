@@ -80,6 +80,12 @@ NN_API float nn_dot_f32(const float *a, const float *b, int n);
 NN_API void nn_rms_norm(
     float *out, const float *x, const float *weight, int seq_len, int hidden, float eps);
 
+/* Same row-wise RMS normalization as nn_rms_norm, but never queries or
+ * dispatches to the process-wide pool. Safe for concurrent callers with
+ * independent outputs, including in-place normalization (out == x). */
+NN_API void nn_rms_norm_serial(
+    float *out, const float *x, const float *weight, int seq_len, int hidden, float eps);
+
 /* Per-head RMS Normalization for Q/K norms in decoder
  * x: [seq, n_heads, head_dim], weight: [head_dim]
  * Normalizes each head independently */

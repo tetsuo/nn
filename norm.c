@@ -66,6 +66,12 @@ static void rms_norm_worker(int tid, int n_threads, void *arg) {
     rms_norm_range(t->out, t->x, t->weight, start, end, t->hidden, t->eps);
 }
 
+void nn_rms_norm_serial(
+    float *out, const float *x, const float *weight, int seq_len, int hidden, float eps) {
+    if (seq_len > 0 && hidden > 0)
+        rms_norm_range(out, x, weight, 0, seq_len, hidden, eps);
+}
+
 void nn_rms_norm(
     float *out, const float *x, const float *weight, int seq_len, int hidden, float eps) {
     if (seq_len <= 0 || hidden <= 0)
