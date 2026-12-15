@@ -66,7 +66,7 @@ static inline void
 nn_vec_axpy_inplace_impl(float *dst, const float *src, float alpha, int n) {
     int i = 0;
     float32x4_t a = vdupq_n_f32(alpha);
-    for (; i + 8 <= n; i += 8) {
+    for (; n - i >= 8; i += 8) {
         float32x4_t d0 = vld1q_f32(dst + i);
         float32x4_t s0 = vld1q_f32(src + i);
         float32x4_t d1 = vld1q_f32(dst + i + 4);
@@ -186,7 +186,7 @@ nn_vec_axpy_inplace_impl(float *dst, const float *src, float alpha, int n) {
 #    if defined(__AVX512F__)
     int i = 0;
     __m512 a = _mm512_set1_ps(alpha);
-    for (; i + 64 <= n; i += 64) {
+    for (; n - i >= 64; i += 64) {
         _mm512_storeu_ps(dst + i,
                          _mm512_fmadd_ps(_mm512_loadu_ps(src + i), a, _mm512_loadu_ps(dst + i)));
         _mm512_storeu_ps(dst + i + 16, _mm512_fmadd_ps(_mm512_loadu_ps(src + i + 16), a,
@@ -196,7 +196,7 @@ nn_vec_axpy_inplace_impl(float *dst, const float *src, float alpha, int n) {
         _mm512_storeu_ps(dst + i + 48, _mm512_fmadd_ps(_mm512_loadu_ps(src + i + 48), a,
                                                        _mm512_loadu_ps(dst + i + 48)));
     }
-    for (; i + 16 <= n; i += 16) {
+    for (; n - i >= 16; i += 16) {
         _mm512_storeu_ps(dst + i,
                          _mm512_fmadd_ps(_mm512_loadu_ps(src + i), a, _mm512_loadu_ps(dst + i)));
     }
@@ -205,7 +205,7 @@ nn_vec_axpy_inplace_impl(float *dst, const float *src, float alpha, int n) {
 #    else
     int i = 0;
     __m256 a = _mm256_set1_ps(alpha);
-    for (; i + 32 <= n; i += 32) {
+    for (; n - i >= 32; i += 32) {
         _mm256_storeu_ps(dst + i,
                          _mm256_fmadd_ps(_mm256_loadu_ps(src + i), a, _mm256_loadu_ps(dst + i)));
         _mm256_storeu_ps(dst + i + 8, _mm256_fmadd_ps(_mm256_loadu_ps(src + i + 8), a,
@@ -215,7 +215,7 @@ nn_vec_axpy_inplace_impl(float *dst, const float *src, float alpha, int n) {
         _mm256_storeu_ps(dst + i + 24, _mm256_fmadd_ps(_mm256_loadu_ps(src + i + 24), a,
                                                        _mm256_loadu_ps(dst + i + 24)));
     }
-    for (; i + 8 <= n; i += 8) {
+    for (; n - i >= 8; i += 8) {
         _mm256_storeu_ps(dst + i,
                          _mm256_fmadd_ps(_mm256_loadu_ps(src + i), a, _mm256_loadu_ps(dst + i)));
     }

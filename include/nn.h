@@ -25,6 +25,10 @@ extern "C" {
 
 NN_API void nn_add_inplace(float *a, const float *b, int n);
 
+/* dst[i] += alpha * src[i] for n contiguous floats. The two ranges
+ * must be disjoint or identical. No alignment beyond float is required. */
+NN_API void nn_axpy_inplace(float *dst, const float *src, float alpha, int n);
+
 /* Matrix operations */
 
 /* C = A @ B^T: A[M,K], B[N,K], C[M,N] */

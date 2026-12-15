@@ -27,6 +27,10 @@ float nn_dot_f32(const float *a, const float *b, int n) {
     return nn_dot_f32_impl(a, b, n);
 }
 
+void nn_axpy_inplace(float *dst, const float *src, float alpha, int n) {
+    nn_vec_axpy_inplace_impl(dst, src, alpha, n);
+}
+
 static inline float dot_f32_fast(const float *a, const float *b, int n) {
     return nn_dot_f32_impl(a, b, n);
 }
