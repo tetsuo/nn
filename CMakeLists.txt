@@ -63,7 +63,8 @@ if(NN_MLX)
   if(NOT TARGET "${NN_MLXC_TARGET}")
     message(FATAL_ERROR "NN_MLXC_TARGET must name an existing MLX-C target (got '${NN_MLXC_TARGET}')")
   endif()
-  set(nn_mlx_sources mlx_act.c mlx_attention.c mlx_gdn.c mlx_linear.c mlx_matmul.c mlx_norm.c)
+  set(nn_mlx_sources mlx_act.c mlx_attention.c mlx_gdn.c mlx_linear.c mlx_matmul.c mlx_norm.c
+    mlx_quantized.c mlx_packed_maxsim.c)
   target_sources(nn PRIVATE ${nn_mlx_sources})
   list(APPEND nn_numerical_sources ${nn_mlx_sources})
   # nn_mlx.h exposes MLX-C types, so consumers also need its headers and library.

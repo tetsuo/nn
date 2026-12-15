@@ -21,6 +21,46 @@ NN_API mlx_array nn_mlx_linear(mlx_array x, const nn_mlx_linear_t *, mlx_stream)
 /* Replace an owned array with its F32 cast. */
 NN_API void nn_mlx_upcast_f32(mlx_array *, mlx_stream);
 
+/* Group-wise affine weight storage for F32 inference. Quantize borrows a
+ * finite F32 matrix [rows,cols], packs groups of 32/64/128 columns at 4 or
+ * 8 bits per weight and materializes independent storage on the given stream.
+ * cols must be a multiple of group_size. Returns NULL on failure. Byte counts
+ * include the F32 scale and bias per group, not allocator or graph overhead.
+ * Create, use and release on the inference thread. */
+typedef struct nn_mlx_quantized nn_mlx_quantized_t;
+NN_API nn_mlx_quantized_t *nn_mlx_quantize(mlx_array weight, int group_size, int bits, mlx_stream);
+/* Same storage from borrowed contiguous native F32 host bytes. Exact
+ * length required. Stages bounded groups of whole rows, so large tables
+ * need no full-size F32 array on the device. Input may be freed on return. */
+NN_API nn_mlx_quantized_t *nn_mlx_quantize_host(const void *data, size_t n_bytes,
+                                                int rows, int cols, int group_size, int bits, mlx_stream);
+NN_API void nn_mlx_quantized_free(nn_mlx_quantized_t *);
+NN_API size_t nn_mlx_quantized_nbytes(const nn_mlx_quantized_t *);
+
+/* Borrow inputs, return an owned lazy F32 array or a null handle on error.
+ * Linear: F32 x [...,cols] -> [...,rows] via x @ weight.T, rank 2 or 3.
+ * Take: int32 ids [N] or [B,N] -> [...,cols]. Caller validates each index
+ * in [0,rows). Only selected rows are expanded. */
+NN_API mlx_array nn_mlx_quantized_linear(mlx_array x, const nn_mlx_quantized_t *, mlx_stream);
+NN_API mlx_array nn_mlx_quantized_take(mlx_array ids, const nn_mlx_quantized_t *, mlx_stream);
+
+/* Reusable segmented MaxSim over signed, row-scaled 128-wide codes. New
+ * takes independent copies of row-major bytes and offsets. bits = 8 or 4,
+ * two's complement, even component in the low nibble. scales[rows] are
+ * in [FLT_MIN, FLT_MAX/128]; offsets[documents+1] strictly increase
+ * from zero to rows. No implicit normalization, padding or zero floor.
+ * Finite F32 query [tokens,128] with representable dots and sums. Return
+ * 0 after writing one F32 sum of signed maxima per segment (in order),
+ * or -1 without changing scores. Capacity counts floats. Use and free
+ * on the inference thread. */
+typedef struct nn_mlx_packed_maxsim nn_mlx_packed_maxsim_t;
+NN_API nn_mlx_packed_maxsim_t *nn_mlx_packed_maxsim_new(
+    const uint8_t *codes, size_t n_bytes, int bits, const double *scales, int rows,
+    const int *offsets, int documents);
+NN_API void nn_mlx_packed_maxsim_free(nn_mlx_packed_maxsim_t *);
+NN_API int nn_mlx_packed_maxsim(nn_mlx_packed_maxsim_t *, mlx_array query,
+                                float *scores, size_t capacity, mlx_stream);
+
 /* F32 normalization kernels. Create/use/free on the inference thread.
  * x/out: rank 1-4 with normalization on the last axis; weight: [width].
  * Weight contains the multiplier directly. Inputs remain immutable. */
