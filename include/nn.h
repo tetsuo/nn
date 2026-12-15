@@ -97,6 +97,9 @@ NN_API void nn_layer_norm(float *out,
 /* Activation functions */
 
 NN_API void nn_softmax(float *x, int rows, int cols);
+/* Apply SiLU to n contiguous floats in place: x = x / (1 + exp(-x)). */
+NN_API void nn_silu_inplace(float *x, int n);
+
 /* gate = SiLU(gate) * up */
 NN_API void nn_silu_mul_inplace(float *gate, const float *up, int n);
 

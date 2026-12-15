@@ -27,12 +27,13 @@
 #    define M_PI 3.14159265358979323846
 #endif
 
-void nn_silu_mul_inplace(float *gate, const float *up, int n) {
+/* Optional multiplier keeps the gated operation fused. */
+static void silu_inplace(float *gate, const float *up, int n) {
 #if defined(__APPLE__) && defined(USE_BLAS)
     enum { CHUNK = 4096 };
     float exp_neg[CHUNK];
 
-    for (int base = 0; base < n; base += CHUNK) {
+    for (int base = 0; base < n;) {
         int len = n - base;
         if (len > CHUNK)
             len = CHUNK;
@@ -43,15 +44,26 @@ void nn_silu_mul_inplace(float *gate, const float *up, int n) {
 
         for (int i = 0; i < len; i++) {
             float g = gate[base + i];
-            gate[base + i] = (g / (1.0f + exp_neg[i])) * up[base + i];
+            float y = g / (1.0f + exp_neg[i]);
+            gate[base + i] = up ? y * up[base + i] : y;
         }
+        base += len;
     }
 #else
     for (int i = 0; i < n; i++) {
         float g = gate[i];
-        gate[i] = (g / (1.0f + expf(-g))) * up[i];
+        float y = g / (1.0f + expf(-g));
+        gate[i] = up ? y * up[i] : y;
     }
 #endif
+}
+
+void nn_silu_inplace(float *x, int n) {
+    silu_inplace(x, NULL, n);
+}
+
+void nn_silu_mul_inplace(float *gate, const float *up, int n) {
+    silu_inplace(gate, up, n);
 }
 
 void nn_gelu_inplace(float *x, int n) {
