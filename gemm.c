@@ -98,7 +98,7 @@ void nn_linear_nobias(
 
 /* Convert bf16 buffer to f32 buffer */
 void nn_bf16_to_f32_buf(float *dst, const uint16_t *src, size_t n) {
-#if defined(__ARM_NEON) || defined(__ARM_NEON__)
+#if (defined(__ARM_NEON) || defined(__ARM_NEON__)) && !defined(NN_SCALAR)
     size_t i = 0;
     uint32_t *d = (uint32_t *)(void *)dst;
     for (; i + 8 <= n; i += 8) {

@@ -71,7 +71,7 @@ void nn_apply_rope_neox(
         for (int h = 0; h < n_heads; h++) {
             float *vec = x + s * hidden + h * head_dim;
 
-#if defined(__AVX512F__) && defined(__FMA__)
+#if defined(__AVX512F__) && defined(__FMA__) && !defined(NN_SCALAR)
             int d = 0;
             for (; d + 16 <= half; d += 16) {
                 __m512 x1 = _mm512_loadu_ps(vec + d);
@@ -90,7 +90,7 @@ void nn_apply_rope_neox(
                 vec[d] = x1 * c[d] + (-x2) * sn[d];
                 vec[half + d] = x2 * c[half + d] + x1 * sn[half + d];
             }
-#elif defined(__AVX2__) && defined(__FMA__)
+#elif defined(__AVX2__) && defined(__FMA__) && !defined(NN_SCALAR)
             int d = 0;
             for (; d + 8 <= half; d += 8) {
                 __m256 x1 = _mm256_loadu_ps(vec + d);
@@ -108,7 +108,7 @@ void nn_apply_rope_neox(
                 vec[d] = x1 * c[d] + (-x2) * sn[d];
                 vec[half + d] = x2 * c[half + d] + x1 * sn[half + d];
             }
-#elif defined(__ARM_NEON) || defined(__ARM_NEON__)
+#elif (defined(__ARM_NEON) || defined(__ARM_NEON__)) && !defined(NN_SCALAR)
             int d = 0;
             for (; d + 4 <= half; d += 4) {
                 float32x4_t x1 = vld1q_f32(vec + d);

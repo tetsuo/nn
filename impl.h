@@ -23,7 +23,7 @@ void nn_vec_scale_inplace_generic(float *dst, float scale, int n);
 void nn_vec_axpy_inplace_generic(float *dst, const float *src, float alpha, int n);
 void nn_vec_scale_add_generic(float *dst, const float *src, float correction, int n);
 
-#ifdef __ARM_NEON
+#if defined(__ARM_NEON) && !defined(NN_SCALAR)
 
 #    include <arm_neon.h>
 
@@ -94,7 +94,7 @@ nn_vec_scale_add_impl(float *dst, const float *src, float correction, int n) {
         dst[i] = dst[i] * correction + src[i];
 }
 
-#elif defined(__AVX2__) && defined(__FMA__)
+#elif defined(__AVX2__) && defined(__FMA__) && !defined(NN_SCALAR)
 
 #    include <immintrin.h>
 
