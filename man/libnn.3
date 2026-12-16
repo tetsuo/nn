@@ -1,0 +1,75 @@
+.Dd December 16, 2026
+.Dt LIBNN 3
+.Os
+.Sh NAME
+.Nm libnn
+.Nd neural network inference primitives
+.Sh LIBRARY
+.Li libnn
+.Pq Fl lnn
+.Sh SYNOPSIS
+.In nn.h
+.Sh DESCRIPTION
+.Nm
+provides C routines for matrix products, normalization, activations,
+attention, pooling, and similarity scoring.
+.Ss CPU
+The caller supplies contiguous row-major input and output buffers.
+Dimensions count elements, not bytes.
+Most routines operate on
+.Vt float
+arrays.
+The BF16 projection routines take weights stored as
+.Vt uint16_t
+and produce float results.
+.Pp
+.Fn nn_linear
+computes
+.Li "y = x * transpose(W) + b" .
+Each row of
+.Va W
+contains the weights for one output.
+Pass
+.Dv NULL
+for no bias.
+.Pp
+Packed attention is limited to each sequence.
+Offsets count rows from zero:
+.Li {0, 3, 5}
+describes sequences of lengths 3 and 2.
+.Pp
+.Fn nn_maxsim
+takes the largest dot product with any document row for each query row,
+then sums these maxima, including negative values.
+.Fn nn_maxsim_batch
+writes one score per document in input order.
+.Ss Metal
+Include
+.In nn_mlx.h
+for operations on MLX arrays and streams.
+Create, use, and free each context on the same thread.
+Release returned arrays with
+.Fn mlx_array_free .
+.Sh THREAD SAFETY
+Configure the process-wide CPU pool with
+.Fn nn_set_threads
+before inference.
+Serialize calls that use the pool.
+.Fn nn_rms_norm_serial
+bypasses the pool and can run concurrently on independent buffers.
+.Sh EXAMPLES
+This CPU example prints 32:
+.Bd -literal -offset indent
+#include <nn.h>
+#include <stdio.h>
+
+int
+main(void)
+{
+    const float a[] = {1, 2, 3};
+    const float b[] = {4, 5, 6};
+
+    printf("%g\en", nn_dot_f32(a, b, 3));
+    return 0;
+}
+.Ed

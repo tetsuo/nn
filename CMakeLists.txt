@@ -121,6 +121,7 @@ if(PROJECT_IS_TOP_LEVEL)
     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/nnConfigVersion.cmake" DESTINATION "${nn_config_dir}")
   endif()
 
+  install(FILES man/libnn.3 DESTINATION "${CMAKE_INSTALL_MANDIR}/man3")
   install(FILES LICENSE DESTINATION "${CMAKE_INSTALL_DATADIR}/licenses/nn")
   if(NN_MLX)
     install(FILES LICENSES/lily-NOTICE.txt LICENSES/lily-Apache-2.0.txt
