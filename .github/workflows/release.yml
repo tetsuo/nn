@@ -150,4 +150,4 @@ jobs:
           test "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
           gh api --method POST "$repo/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA" --silent
           gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "nn $VERSION" --generate-notes SHA256SUMS nn-*.tar.gz
+            --title "v$VERSION" --generate-notes SHA256SUMS nn-*.tar.gz
