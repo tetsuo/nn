@@ -11,7 +11,7 @@ prefix="$work/$name"
 mlx=OFF
 
 case "$(uname -sm):$target" in
-  "Linux x86_64:linux-x86_64-cpu") ;;
+  "Linux x86_64:linux-x86_64-cpu"|"Linux aarch64:linux-arm64-cpu") ;;
   "Darwin arm64:macos-arm64-cpu") export MACOSX_DEPLOYMENT_TARGET=14.0 ;;
   "Darwin arm64:macos-arm64-metal")
     mlx=ON
