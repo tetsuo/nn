@@ -1,0 +1,153 @@
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      impact:
+        description: Impact
+        type: choice
+        required: true
+        default: patch
+        options:
+          - minor
+          - patch
+      dry_run:
+        description: Dry run
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: next
+        name: Next version
+        shell: python
+        env:
+          IMPACT: ${{ inputs.impact }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          import os, re, subprocess
+
+          ref = re.fullmatch(r"refs/heads/v(0|[1-9][0-9]*)\.x", os.environ["GITHUB_REF"])
+          if not ref:
+              raise SystemExit("Expected branch vN.x")
+          impact = os.environ["IMPACT"]
+          if impact not in ("minor", "patch"):
+              raise SystemExit("Impact must be minor or patch")
+          major = int(ref[1])
+          pattern = re.compile(rf"v{major}\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+
+          def versions(*args):
+              tags = subprocess.check_output(["git", "tag", *args, "--list", f"v{major}.*"], text=True)
+              return [(int(m[1]), int(m[2])) for tag in tags.splitlines() if (m := pattern.fullmatch(tag))]
+
+          if os.environ["DRY_RUN"] == "false" and versions("--points-at", "HEAD"):
+              raise SystemExit(f"HEAD already tagged for v{major}.x")
+          previous = versions()
+          minor, patch = 0, 0
+          if previous:
+              minor, patch = max(previous)
+              if impact == "minor":
+                  minor, patch = minor + 1, 0
+              else:
+                  patch += 1
+          version = f"{major}.{minor}.{patch}"
+          print(f"Release: v{version}")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print(f"version={version}", file=out)
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x86_64-cpu
+            runner: ubuntu-24.04
+          - target: macos-arm64-cpu
+            runner: macos-26
+          - target: macos-arm64-metal
+            runner: macos-26
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libopenblas-dev
+      - if: matrix.target == 'macos-arm64-metal'
+        run: brew install mlx-c
+      - name: Package
+        run: bash .github/package.sh "${{ needs.version.outputs.version }}" "${{ matrix.target }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package-${{ matrix.target }}
+          path: dist/*.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+
+  assemble:
+    needs: [version, build]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: dist
+      - name: Checksums
+        working-directory: dist
+        run: |
+          files=(nn-*.tar.gz)
+          test "${#files[@]}" = 3
+          sha256sum "nn-$VERSION-"{linux-x86_64-cpu,macos-arm64-cpu,macos-arm64-metal}.tar.gz > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nn-${{ env.VERSION }}
+          path: dist/
+          compression-level: 0
+
+  publish:
+    if: ${{ !inputs.dry_run && github.repository == 'tetsuo/nn' && github.ref_type == 'branch' }}
+    needs: [version, assemble]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nn-${{ env.VERSION }}
+          path: dist
+      - name: Tag and publish
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$(gh api "$repo/git/ref/heads/$GITHUB_REF_NAME" --jq .object.sha)" = "$GITHUB_SHA"
+          gh api --method POST "$repo/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$GITHUB_SHA" --silent
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "nn $VERSION" --generate-notes SHA256SUMS nn-*.tar.gz
